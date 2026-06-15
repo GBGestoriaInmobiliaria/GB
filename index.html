@@ -1,0 +1,660 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="GB Fichas">
+<title>GB Gestoría — Fichas de Propiedades</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+:root{
+  --azul:#1A1AE6;--azul-dk:#0D0D8A;--azul-lt:#3D3DF0;
+  --rojo:#E61A1A;--rojo-dk:#B01010;
+  --bg:#F5F6FA;--bg2:#fff;--border:#E0E2EE;
+  --txt:#1A1A2E;--txt2:#555870;--txt3:#9799B0;
+  --radius:10px;--radius-sm:7px;
+}
+body{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;background:var(--bg);color:var(--txt);min-height:100vh}
+.nav{background:var(--azul-dk);padding:0 16px;display:flex;align-items:center;justify-content:space-between;height:56px;position:sticky;top:0;z-index:100}
+.nav-brand{display:flex;align-items:center;gap:10px}
+.nav-gb{font-size:20px;font-weight:700;letter-spacing:.04em}
+.nav-gb .g{color:var(--rojo)}.nav-gb .b{color:#fff}
+.nav-sub{font-size:11px;color:#8888CC;letter-spacing:.05em;text-transform:uppercase}
+.nav-btn{background:var(--rojo);color:#fff;border:none;border-radius:var(--radius-sm);padding:8px 14px;font-size:13px;font-weight:500;cursor:pointer;display:flex;align-items:center;gap:6px;white-space:nowrap}
+.nav-right{display:flex;align-items:center;gap:8px}
+.sync-dot{width:8px;height:8px;border-radius:50%;background:#6EE7B7;flex-shrink:0}
+.sync-dot.off{background:#F87171}
+.sync-dot.loading{background:#FCD34D;animation:pulse 1s infinite}
+@keyframes pulse{0%,100%{opacity:1}50%{opacity:.4}}
+.view{display:none;padding:16px;max-width:680px;margin:0 auto}
+.view.active{display:block}
+.lista-header{display:flex;align-items:center;justify-content:space-between;margin-bottom:16px}
+.lista-header h1{font-size:18px;font-weight:600}
+.count-badge{background:var(--azul);color:#fff;border-radius:20px;padding:2px 10px;font-size:12px}
+.empty-state{text-align:center;padding:48px 24px;color:var(--txt3)}
+.empty-state svg{width:56px;height:56px;margin:0 auto 16px;display:block;color:var(--border)}
+.empty-state h2{font-size:16px;color:var(--txt2);margin-bottom:8px}
+.empty-state p{font-size:13px;line-height:1.6}
+.prop-card{background:var(--bg2);border:1px solid var(--border);border-radius:var(--radius);margin-bottom:12px;overflow:hidden;cursor:pointer}
+.prop-card-inner{display:flex}
+.prop-thumb{width:90px;min-height:80px;background:var(--bg);flex-shrink:0;overflow:hidden}
+.prop-thumb img{width:100%;height:100%;object-fit:cover}
+.prop-thumb-empty{width:100%;height:100%;min-height:80px;display:flex;align-items:center;justify-content:center;background:linear-gradient(135deg,#E8E9F8,#D0D2F0)}
+.prop-thumb-empty svg{width:28px;height:28px;color:var(--azul-lt);opacity:.5}
+.prop-info{flex:1;padding:12px 14px}
+.prop-modelo{font-size:15px;font-weight:600;color:var(--txt);margin-bottom:2px}
+.prop-ubi{font-size:12px;color:var(--txt3);margin-bottom:6px}
+.prop-precio{font-size:14px;font-weight:600;color:var(--azul);margin-bottom:6px}
+.prop-tags{display:flex;gap:6px;flex-wrap:wrap}
+.prop-tag{background:var(--bg);border:1px solid var(--border);border-radius:20px;padding:2px 8px;font-size:11px;color:var(--txt2)}
+.prop-actions{display:flex;flex-direction:column;border-left:1px solid var(--border);flex-shrink:0}
+.prop-act-btn{border:none;background:none;padding:0 14px;cursor:pointer;color:var(--txt3);flex:1;display:flex;align-items:center;justify-content:center}
+.prop-act-btn:hover{background:var(--bg)}
+.prop-act-btn.edit{color:var(--azul)}
+.prop-act-btn.del{color:var(--rojo)}
+.prop-act-btn svg{width:18px;height:18px}
+.prop-act-btn+.prop-act-btn{border-top:1px solid var(--border)}
+.form-back{display:flex;align-items:center;gap:8px;margin-bottom:16px;cursor:pointer;color:var(--txt2);font-size:13px;border:none;background:none;padding:0}
+.form-back svg{width:18px;height:18px}
+.form-title{font-size:18px;font-weight:600;margin-bottom:16px}
+.card{background:var(--bg2);border:1px solid var(--border);border-radius:var(--radius);padding:16px;margin-bottom:12px}
+.card-title{font-size:11px;font-weight:600;text-transform:uppercase;letter-spacing:.07em;color:var(--txt3);margin-bottom:12px;display:flex;align-items:center;gap:6px}
+.card-title svg{width:14px;height:14px;color:var(--azul)}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.grid3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:10px}
+.field{margin-bottom:10px}
+.field:last-child{margin-bottom:0}
+.field label{font-size:12px;color:var(--txt2);display:block;margin-bottom:4px;font-weight:500}
+.field input,.field textarea{width:100%;font-size:14px;padding:9px 11px;border:1px solid var(--border);border-radius:var(--radius-sm);background:#fff;color:var(--txt);font-family:inherit;outline:none;transition:border .15s}
+.field input:focus,.field textarea:focus{border-color:var(--azul)}
+.field textarea{height:72px;resize:vertical;line-height:1.5}
+.grid2 .field,.grid3 .field{margin-bottom:0}
+.foto-grid{display:grid;grid-template-columns:repeat(5,1fr);gap:8px;margin-bottom:8px}
+@media(max-width:480px){.foto-grid{grid-template-columns:repeat(3,1fr)}}
+.foto-slot{aspect-ratio:1;border:1.5px dashed var(--border);border-radius:var(--radius-sm);background:var(--bg);display:flex;align-items:center;justify-content:center;cursor:pointer;position:relative;overflow:hidden}
+.foto-slot:hover{border-color:var(--azul)}
+.foto-slot img{width:100%;height:100%;object-fit:cover;position:absolute;inset:0}
+.foto-slot svg{width:22px;height:22px;color:var(--txt3)}
+.foto-slot input[type=file]{display:none}
+.foto-del{position:absolute;top:3px;right:3px;background:var(--rojo);color:#fff;border:none;border-radius:50%;width:20px;height:20px;font-size:13px;cursor:pointer;display:none;align-items:center;justify-content:center;line-height:1;z-index:2}
+.foto-slot:hover .foto-del{display:flex}
+.chips{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:8px;min-height:28px}
+.chip{display:inline-flex;align-items:center;gap:5px;background:var(--bg);border:1px solid var(--border);border-radius:20px;padding:4px 10px;font-size:12px;color:var(--txt)}
+.chip-del{background:none;border:none;cursor:pointer;color:var(--txt3);font-size:15px;line-height:1;padding:0;margin-left:2px}
+.chip-del:hover{color:var(--rojo)}
+.add-row{display:flex;gap:8px}
+.add-row input{flex:1;font-size:13px;padding:7px 10px;border:1px solid var(--border);border-radius:var(--radius-sm);background:#fff;color:var(--txt);outline:none}
+.add-row input:focus{border-color:var(--azul)}
+.add-row button{background:var(--bg);border:1px solid var(--border);border-radius:var(--radius-sm);padding:7px 12px;font-size:13px;cursor:pointer;color:var(--txt);white-space:nowrap;display:flex;align-items:center;gap:4px}
+.add-row button:hover{border-color:var(--azul);color:var(--azul)}
+.btn-save{width:100%;padding:13px;background:var(--azul);border:none;border-radius:var(--radius);font-size:15px;font-weight:600;cursor:pointer;color:#fff;margin-top:8px;display:flex;align-items:center;justify-content:center;gap:8px}
+.btn-save:hover{background:var(--azul-lt)}
+.btn-save:disabled{background:var(--txt3);cursor:not-allowed}
+.btn-back2{display:flex;align-items:center;gap:8px;margin-bottom:16px;cursor:pointer;color:var(--txt2);font-size:13px;border:none;background:none;padding:0}
+.btn-back2 svg{width:18px;height:18px}
+.ficha-action-bar{display:flex;gap:8px;margin-bottom:12px;flex-wrap:wrap}
+.ficha-action-bar button{flex:1;padding:11px;border-radius:var(--radius-sm);font-size:13px;font-weight:500;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:7px;min-width:100px}
+.fab-edit{background:var(--azul-dk);color:#fff;border:none}
+.fab-edit:hover{background:var(--azul)}
+.fab-pdf{background:var(--rojo);color:#fff;border:none}
+.fab-pdf:hover{background:var(--rojo-dk)}
+.fab-share{background:#6B21A8;color:#fff;border:none}
+.fab-share:hover{background:#7C3AED}
+.fab-copy{background:var(--bg2);color:var(--txt);border:1px solid var(--border)}
+.fab-copy:hover{border-color:var(--azul);color:var(--azul)}
+.fab-wa{background:#25D366;color:#fff;border:none}
+/* FICHA */
+.ficha-wrap{background:#fff;border:1px solid var(--border);border-radius:var(--radius);overflow:hidden;margin-bottom:12px}
+.fh{background:linear-gradient(135deg,#0D0D8A 0%,#1A1AE6 70%,#2B2BF5 100%);padding:18px 18px 14px}
+.fh-brand{font-size:10px;color:#9090DD;letter-spacing:.1em;text-transform:uppercase;margin-bottom:6px}
+.fh-row{display:flex;align-items:flex-start;justify-content:space-between;gap:12px}
+.fh-gb{font-size:24px;font-weight:700;letter-spacing:.04em;line-height:1}
+.fh-gb .g{color:var(--rojo)}.fh-gb .b{color:#fff}
+.fh-gbsub{font-size:10px;color:#8888CC;letter-spacing:.04em;margin-top:2px}
+.fh-right{text-align:right}
+.fh-modelo{font-size:18px;font-weight:600;color:#fff}
+.precio-bar{background:var(--rojo);padding:10px 18px;display:flex;align-items:center;justify-content:space-between}
+.pb-desde{font-size:10px;color:#FFB0B0;text-transform:uppercase;letter-spacing:.06em}
+.pb-monto{font-size:20px;font-weight:700;color:#fff;line-height:1.1}
+.pb-ubi{font-size:11px;color:#FFD0D0;text-align:right;max-width:50%}
+.galeria{display:grid;grid-template-columns:2fr 1fr 1fr;grid-template-rows:130px 130px;gap:2px;background:#E0E2EE}
+.gs{background:#EEF0FA;overflow:hidden;display:flex;align-items:center;justify-content:center}
+.gs:first-child{grid-row:1/3}
+.gs img{width:100%;height:100%;object-fit:cover}
+.gs-empty{text-align:center}
+.gs-empty svg{width:24px;height:24px;color:#C0C2D8;display:block;margin:0 auto 4px}
+.gs-empty span{font-size:10px;color:#C0C2D8}
+.fb{padding:16px 18px}
+.metricas{display:grid;grid-template-columns:repeat(5,1fr);gap:8px;margin-bottom:16px}
+.met{background:#F5F6FA;border-radius:8px;padding:8px 6px;text-align:center;border-top:2px solid var(--azul)}
+.met-val{font-size:15px;font-weight:600;color:var(--txt);display:block}
+.met-lbl{font-size:10px;color:var(--txt3);margin-top:1px}
+.sec{font-size:10px;font-weight:600;text-transform:uppercase;letter-spacing:.07em;color:var(--txt3);margin-bottom:8px;padding-bottom:5px;border-bottom:1px solid var(--border);margin-top:14px;display:flex;align-items:center;gap:5px}
+.sec:first-of-type{margin-top:0}
+.sec svg{width:12px;height:12px;color:var(--azul)}
+.dir-row{display:flex;gap:8px;font-size:13px;color:var(--txt2);line-height:1.5}
+.dir-row svg{width:14px;height:14px;color:var(--rojo);flex-shrink:0;margin-top:2px}
+.ben-grid{display:flex;flex-wrap:wrap;gap:6px}
+.ben-pill{background:#F0F1FA;border-radius:20px;padding:5px 12px;font-size:12px;color:var(--txt);display:flex;align-items:center;gap:5px}
+.ben-pill svg{width:13px;height:13px;color:var(--azul)}
+.desc-txt{font-size:13px;color:var(--txt2);line-height:1.65}
+.cred-row{display:flex;flex-wrap:wrap;gap:6px}
+.cred-pill{border:1px solid var(--azul);border-radius:var(--radius-sm);padding:4px 12px;font-size:12px;font-weight:500;color:var(--azul)}
+.ff{background:#0D0D8A;padding:12px 18px;display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:10px}
+.ff-info{color:#A0A0FF;font-size:12px}
+.ff-info strong{color:#fff;font-size:13px;display:block;font-weight:600}
+.ff-brand{width:100%;display:flex;align-items:center;justify-content:center;gap:6px;padding-top:8px;border-top:1px solid #2A2A9A;margin-top:4px}
+.ff-gb{font-size:13px;font-weight:700;letter-spacing:.04em}
+.ff-gb .g{color:var(--rojo)}.ff-gb .b{color:#fff}
+.ff-gbsub{font-size:10px;color:#5555AA;text-transform:uppercase;letter-spacing:.07em}
+.toast{position:fixed;bottom:24px;left:50%;transform:translateX(-50%) translateY(100px);background:#1A1A2E;color:#fff;padding:10px 20px;border-radius:30px;font-size:13px;font-weight:500;z-index:999;transition:transform .3s;pointer-events:none;white-space:nowrap}
+.toast.show{transform:translateX(-50%) translateY(0)}
+.modal-bg{display:none;position:fixed;inset:0;background:rgba(0,0,0,.45);z-index:200;align-items:center;justify-content:center}
+.modal-bg.open{display:flex}
+.modal{background:#fff;border-radius:var(--radius);padding:24px;max-width:320px;width:90%;text-align:center}
+.modal h3{font-size:16px;font-weight:600;margin-bottom:8px}
+.modal p{font-size:13px;color:var(--txt2);margin-bottom:20px;line-height:1.5}
+.modal-btns{display:flex;gap:10px}
+.modal-btns button{flex:1;padding:10px;border-radius:var(--radius-sm);font-size:14px;font-weight:500;cursor:pointer;border:none}
+.btn-cancel{background:var(--bg);color:var(--txt2);border:1px solid var(--border) !important}
+.btn-confirm-del{background:var(--rojo);color:#fff}
+.loading-overlay{position:fixed;inset:0;background:rgba(13,13,138,.92);z-index:300;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:16px}
+.loading-overlay.hidden{display:none}
+.spinner{width:40px;height:40px;border:3px solid rgba(255,255,255,.2);border-top-color:#fff;border-radius:50%;animation:spin .8s linear infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
+.loading-overlay p{color:#fff;font-size:14px;font-weight:500}
+@media(max-width:400px){
+  .metricas{grid-template-columns:repeat(3,1fr)}
+  .grid2{grid-template-columns:1fr}
+  .grid3{grid-template-columns:1fr 1fr}
+  .ficha-action-bar button{min-width:calc(50% - 4px)}
+}
+@media print{
+  *{-webkit-print-color-adjust:exact !important;print-color-adjust:exact !important}
+  body{background:#fff !important}
+  .nav,.btn-back2,.ficha-action-bar,.toast,.modal-bg,.loading-overlay{display:none !important}
+  #view-lista,#view-form{display:none !important}
+  #view-ficha{display:block !important;padding:0;max-width:100%}
+  .ficha-wrap{border:none;border-radius:0}
+  .fh{background:#0D0D8A !important}
+  .precio-bar{background:#E61A1A !important}
+  .ff{background:#0D0D8A !important}
+}
+</style>
+</head>
+<body>
+
+<div class="loading-overlay" id="loading-overlay">
+  <div class="spinner"></div>
+  <p>Conectando con la nube...</p>
+</div>
+
+<nav class="nav">
+  <div class="nav-brand">
+    <div class="nav-gb"><span class="g">G</span><span class="b">B</span></div>
+    <div class="nav-sub">Fichas de propiedades</div>
+  </div>
+  <div class="nav-right">
+    <div class="sync-dot loading" id="sync-dot" title="Conectando..."></div>
+    <button class="nav-btn" onclick="mostrarForm()">
+      <svg fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24" width="16" height="16"><path d="M12 5v14M5 12h14"/></svg>
+      Nueva ficha
+    </button>
+  </div>
+</nav>
+
+<!-- LISTA -->
+<div id="view-lista" class="view active">
+  <div class="lista-header">
+    <h1>Mis propiedades</h1>
+    <span class="count-badge" id="count-badge">0</span>
+  </div>
+  <div id="lista-props"></div>
+</div>
+
+<!-- FORM -->
+<div id="view-form" class="view">
+  <button class="form-back" onclick="mostrarLista()">
+    <svg fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M15 18l-6-6 6-6"/></svg>
+    Volver a mis propiedades
+  </button>
+  <div class="form-title" id="form-title">Nueva propiedad</div>
+
+  <div class="card">
+    <div class="card-title">
+      <svg fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M3 9l9-7 9 7v11a2 2 0 01-2 2H5a2 2 0 01-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></svg>
+      Datos principales
+    </div>
+    <div class="grid2">
+      <div class="field"><label>Modelo / Tipo</label><input id="f-modelo" placeholder="Ej: Casa Jade"></div>
+      <div class="field"><label>Precio</label><input id="f-precio" placeholder="$1,350,000 MXN"></div>
+    </div>
+    <div class="grid2">
+      <div class="field"><label>Metros cuadrados</label><input id="f-m2" placeholder="62.5 m²"></div>
+      <div class="field"><label>Terreno (opcional)</label><input id="f-terr" placeholder="Ej: 90 m²"></div>
+    </div>
+    <div class="grid3">
+      <div class="field"><label>Recámaras</label><input id="f-rec" placeholder="2"></div>
+      <div class="field"><label>Baños</label><input id="f-ban" placeholder="1"></div>
+      <div class="field"><label>Auto</label><input id="f-est" placeholder="1"></div>
+    </div>
+    <div class="field"><label>Niveles</label><input id="f-niv" placeholder="1 (ext. 2do.)"></div>
+    <div class="field"><label>Dirección / Ubicación</label><input id="f-dir" placeholder="Loma Bonita Terán, Tuxtla Gutiérrez, Chiapas..."></div>
+    <div class="field" style="margin-bottom:0"><label>Descripción</label><textarea id="f-desc" placeholder="Descripción de la propiedad..."></textarea></div>
+  </div>
+
+  <div class="card">
+    <div class="card-title">
+      <svg fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M23 19a2 2 0 01-2 2H3a2 2 0 01-2-2V8a2 2 0 012-2h4l2-3h6l2 3h4a2 2 0 012 2z"/><circle cx="12" cy="13" r="4"/></svg>
+      Fotos (hasta 5)
+    </div>
+    <div class="foto-grid" id="foto-grid"></div>
+    <p style="font-size:11px;color:var(--txt3)">Toca cada cuadro para agregar una foto.</p>
+  </div>
+
+  <div class="card">
+    <div class="card-title">
+      <svg fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M22 11.08V12a10 10 0 11-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/></svg>
+      Beneficios incluidos
+    </div>
+    <div class="chips" id="chips-ben"></div>
+    <div class="add-row">
+      <input id="inp-ben" placeholder="Ej: Escrituración incluida" onkeydown="if(event.key==='Enter'){addBen();event.preventDefault()}">
+      <button onclick="addBen()">+ Agregar</button>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="card-title">
+      <svg fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><rect x="2" y="5" width="20" height="14" rx="2"/><path d="M2 10h20"/></svg>
+      Créditos aceptados
+    </div>
+    <div class="chips" id="chips-cred"></div>
+    <div class="add-row">
+      <input id="inp-cred" placeholder="Ej: FOVISSSTE" onkeydown="if(event.key==='Enter'){addCred();event.preventDefault()}">
+      <button onclick="addCred()">+ Agregar</button>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="card-title">
+      <svg fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M20 21v-2a4 4 0 00-4-4H8a4 4 0 00-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
+      Asesor
+    </div>
+    <div class="grid2">
+      <div class="field"><label>Nombre</label><input id="f-asesor" placeholder="Gabriela Mancilla"></div>
+      <div class="field"><label>Cargo</label><input id="f-cargo" placeholder="Asesora Inmobiliaria"></div>
+    </div>
+    <div class="grid2">
+      <div class="field"><label>WhatsApp (10 dígitos)</label><input id="f-tel" placeholder="9611234567" maxlength="10"></div>
+      <div class="field"><label>Instagram</label><input id="f-ig" placeholder="@elquetzalfraccionamiento"></div>
+    </div>
+  </div>
+
+  <button class="btn-save" id="btn-guardar" onclick="guardarPropiedad()">
+    <svg fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24" width="18" height="18"><path d="M19 21H5a2 2 0 01-2-2V5a2 2 0 012-2h11l5 5v11a2 2 0 01-2 2z"/><polyline points="17 21 17 13 7 13 7 21"/><polyline points="7 3 7 8 15 8"/></svg>
+    Guardar propiedad
+  </button>
+</div>
+
+<!-- FICHA -->
+<div id="view-ficha" class="view">
+  <button class="btn-back2" onclick="mostrarLista()">
+    <svg fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M15 18l-6-6 6-6"/></svg>
+    Volver
+  </button>
+  <div class="ficha-action-bar" id="ficha-action-bar"></div>
+  <div id="ficha-render"></div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<div class="modal-bg" id="modal-del">
+  <div class="modal">
+    <h3>¿Eliminar propiedad?</h3>
+    <p>Se eliminará de la nube para todos los dispositivos.</p>
+    <div class="modal-btns">
+      <button class="btn-cancel" onclick="cerrarModal()">Cancelar</button>
+      <button class="btn-confirm-del" id="modal-confirm-btn">Eliminar</button>
+    </div>
+  </div>
+</div>
+
+<!-- FIREBASE -->
+<script type="module">
+import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-app.js";
+import { getFirestore, collection, addDoc, updateDoc, deleteDoc, doc, onSnapshot, query, orderBy } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js";
+
+const firebaseConfig = {
+  apiKey: "AIzaSyBdLKSEwNmXW80PvYxbXwsWwAFGV8LscMw",
+  authDomain: "gb-gestoria-inmobiliaria.firebaseapp.com",
+  projectId: "gb-gestoria-inmobiliaria",
+  storageBucket: "gb-gestoria-inmobiliaria.firebasestorage.app",
+  messagingSenderId: "802850343339",
+  appId: "1:802850343339:web:189a2a66a63efebc5aeaee"
+};
+
+const app = initializeApp(firebaseConfig);
+const db = getFirestore(app);
+const colRef = collection(db, "propiedades");
+
+// ---- Estado global ----
+const BEN_ICONS=['M9 12l2 2 4-4','M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10','M12 2L2 7l10 5 10-5-10-5M2 17l10 5 10-5M2 12l10 5 10-5','M12 2a10 10 0 100 20 10 10 0 000-20','M3 9l9-7 9 7v11a2 2 0 01-2 2H5a2 2 0 01-2-2z','M12 3v1m0 16v1','M7 7h.01M7 3h5c.512 0 1.024.195 1.414.586l7 7a2 2 0 010 2.828l-7 7a2 2 0 01-2.828 0l-7-7A2 2 0 013 12V7a4 4 0 014-4z','M20 7l-8-4-8 4m16 0l-8 4m8-4v10l-8 4'];
+let props=[];
+let editId=null;
+let fichaActualId=null;
+let bens=[];
+let creds=[];
+let fotos=[null,null,null,null,null];
+
+function showToast(msg){
+  const t=document.getElementById('toast');
+  t.textContent=msg;t.classList.add('show');
+  setTimeout(()=>t.classList.remove('show'),2800);
+}
+function setSyncDot(state){
+  const d=document.getElementById('sync-dot');
+  d.className='sync-dot '+(state==='on'?'':'loading');
+  if(state==='on') d.style.background='#6EE7B7';
+  if(state==='off') d.style.background='#F87171';
+}
+
+// ---- Escuchar cambios en tiempo real ----
+const q = query(colRef, orderBy("ts","desc"));
+onSnapshot(q, (snap)=>{
+  props=snap.docs.map(d=>({...d.data(), id:d.id}));
+  document.getElementById('loading-overlay').classList.add('hidden');
+  setSyncDot('on');
+  renderLista();
+}, (err)=>{
+  console.error(err);
+  setSyncDot('off');
+  document.getElementById('loading-overlay').classList.add('hidden');
+  showToast('Error de conexión. Revisa tu internet.');
+});
+
+// ---- VISTAS ----
+window.mostrarLista=function(){
+  document.getElementById('view-lista').classList.add('active');
+  document.getElementById('view-form').classList.remove('active');
+  document.getElementById('view-ficha').classList.remove('active');
+};
+window.mostrarForm=function(id=null){
+  editId=id?String(id):null;
+  document.getElementById('view-lista').classList.remove('active');
+  document.getElementById('view-form').classList.add('active');
+  document.getElementById('view-ficha').classList.remove('active');
+  document.getElementById('form-title').textContent=editId?'Editar propiedad':'Nueva propiedad';
+  if(editId){const p=props.find(x=>String(x.id)===editId);if(p)cargarForm(p);}
+  else resetForm();
+  renderFotoSlots();
+  renderChips('chips-ben',bens,'ben');
+  renderChips('chips-cred',creds,'cred');
+};
+window.mostrarFicha=function(id){
+  const p=props.find(x=>x.id===id);if(!p)return;
+  fichaActualId=id;
+  document.getElementById('view-lista').classList.remove('active');
+  document.getElementById('view-form').classList.remove('active');
+  document.getElementById('view-ficha').classList.add('active');
+  document.getElementById('ficha-render').innerHTML=buildFicha(p);
+  const tel=(p.tel||'').replace(/\D/g,'');
+  document.getElementById('ficha-action-bar').innerHTML=`
+    <button class="fab-edit" onclick="mostrarForm('${id}')"><svg fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" width="15" height="15"><path d="M11 4H4a2 2 0 00-2 2v14a2 2 0 002 2h14a2 2 0 002-2v-7"/><path d="M18.5 2.5a2.121 2.121 0 013 3L12 15l-4 1 1-4 9.5-9.5z"/></svg>Editar</button>
+    <button class="fab-pdf" onclick="generarPDF('descargar')"><svg fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" width="15" height="15"><path d="M21 15v4a2 2 0 01-2 2H5a2 2 0 01-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>Descargar PDF</button>
+    <button class="fab-share" onclick="generarPDF('compartir')"><svg fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" width="15" height="15"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><line x1="8.59" y1="13.51" x2="15.42" y2="17.49"/><line x1="15.41" y1="6.51" x2="8.59" y2="10.49"/></svg>Compartir PDF</button>
+    <button class="fab-copy" onclick="copiarInfo('${id}')"><svg fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" width="15" height="15"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 01-2-2V4a2 2 0 012-2h9a2 2 0 012 2v1"/></svg>Copiar texto</button>
+    ${tel?`<button class="fab-wa" onclick="window.open('https://wa.me/52${tel}','_blank')"><svg fill="currentColor" viewBox="0 0 24 24" width="15" height="15"><path d="M17.472 14.382c-.297-.149-1.758-.867-2.03-.967-.273-.099-.471-.148-.67.15-.197.297-.767.966-.94 1.164-.173.199-.347.223-.644.075-.297-.15-1.255-.463-2.39-1.475-.883-.788-1.48-1.761-1.653-2.059-.173-.297-.018-.458.13-.606.134-.133.298-.347.446-.52.149-.174.198-.298.298-.497.099-.198.05-.371-.025-.52-.075-.149-.669-1.612-.916-2.207-.242-.579-.487-.5-.669-.51-.173-.008-.371-.01-.57-.01-.198 0-.52.074-.792.372-.272.297-1.04 1.016-1.04 2.479 0 1.462 1.065 2.875 1.213 3.074.149.198 2.096 3.2 5.077 4.487.709.306 1.262.489 1.694.625.712.227 1.36.195 1.871.118.571-.085 1.758-.719 2.006-1.413.248-.694.248-1.289.173-1.413z"/><path d="M12 0C5.373 0 0 5.373 0 12c0 2.117.554 4.103 1.523 5.824L0 24l6.387-1.499A11.946 11.946 0 0012 24c6.627 0 12-5.373 12-12S18.627 0 12 0z"/></svg>WhatsApp</button>`:''}
+  `;
+};
+
+// ---- FORM ----
+function v(id){return document.getElementById(id).value.trim();}
+function sv(id,val){document.getElementById(id).value=val||'';}
+function resetForm(){
+  ['f-modelo','f-precio','f-m2','f-rec','f-ban','f-est','f-niv','f-terr','f-dir','f-desc','f-asesor','f-cargo','f-tel','f-ig'].forEach(id=>sv(id,''));
+  sv('f-asesor','Gabriela Mancilla');sv('f-cargo','Asesora Inmobiliaria');sv('f-ig','@elquetzalfraccionamiento');
+  bens=[];
+  creds=[];
+  fotos=[null,null,null,null,null];
+}
+function cargarForm(p){
+  sv('f-modelo',p.modelo);sv('f-precio',p.precio);sv('f-m2',p.m2);
+  sv('f-rec',p.rec);sv('f-ban',p.ban);sv('f-est',p.est);
+  sv('f-niv',p.niv);sv('f-terr',p.terr);sv('f-dir',p.dir);sv('f-desc',p.desc);
+  sv('f-asesor',p.asesor);sv('f-cargo',p.cargo);sv('f-tel',p.tel);sv('f-ig',p.ig);
+  bens=JSON.parse(JSON.stringify(p.bens||[]));
+  creds=JSON.parse(JSON.stringify(p.creds||[]));
+  fotos=JSON.parse(JSON.stringify(p.fotos||[null,null,null,null,null]));
+}
+
+window.guardarPropiedad=async function(){
+  const modelo=v('f-modelo');
+  if(!modelo){showToast('Escribe el nombre del modelo');return;}
+  const btn=document.getElementById('btn-guardar');
+  btn.disabled=true;btn.textContent='Guardando...';
+  const wasEdit=!!editId;
+  try{
+    const obj={
+      modelo,
+      precio:v('f-precio'),m2:v('f-m2'),rec:v('f-rec'),ban:v('f-ban'),
+      est:v('f-est'),niv:v('f-niv'),terr:v('f-terr'),dir:v('f-dir'),desc:v('f-desc'),
+      asesor:v('f-asesor'),cargo:v('f-cargo'),tel:v('f-tel'),ig:v('f-ig'),
+      bens:JSON.parse(JSON.stringify(bens)),
+      creds:JSON.parse(JSON.stringify(creds)),
+      fotos:[null,null,null,null,null],
+      ts:Date.now()
+    };
+    if(wasEdit){
+      await updateDoc(doc(db,'propiedades',editId),obj);
+      showToast('¡Cambios guardados!');
+    } else {
+      await addDoc(colRef,obj);
+      showToast('¡Propiedad guardada!');
+    }
+    editId=null;
+    mostrarLista();
+  } catch(e){
+    console.error('Firebase error:',e.code, e.message);
+    showToast('Error: '+e.message);
+  } finally{
+    btn.disabled=false;
+    btn.innerHTML='<svg fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24" width="18" height="18"><path d="M19 21H5a2 2 0 01-2-2V5a2 2 0 012-2h11l5 5v11a2 2 0 01-2 2z"/><polyline points="17 21 17 13 7 13 7 21"/><polyline points="7 3 7 8 15 8"/></svg> Guardar propiedad';
+  }
+};
+
+// ---- FOTOS ----
+function renderFotoSlots(){
+  const g=document.getElementById('foto-grid');g.innerHTML='';
+  for(let i=0;i<5;i++){
+    const s=document.createElement('div');s.className='foto-slot';
+    if(fotos[i]){s.innerHTML=`<img src="${fotos[i]}" alt="foto ${i+1}"><button class="foto-del" onclick="delFoto(event,${i})">×</button>`;}
+    else{s.innerHTML=`<svg fill="none" stroke="currentColor" stroke-width="1.5" viewBox="0 0 24 24"><path d="M23 19a2 2 0 01-2 2H3a2 2 0 01-2-2V8a2 2 0 012-2h4l2-3h6l2 3h4a2 2 0 012 2z"/><circle cx="12" cy="13" r="4"/></svg>`;}
+    const inp=document.createElement('input');inp.type='file';inp.accept='image/*';
+    inp.onchange=e=>cargarFoto(e,i);s.appendChild(inp);
+    s.onclick=(e)=>{if(e.target.tagName!=='BUTTON')inp.click();};
+    g.appendChild(s);
+  }
+}
+function cargarFoto(e,i){
+  const f=e.target.files[0];if(!f)return;
+  const img=new Image();
+  const url=URL.createObjectURL(f);
+  img.onload=()=>{
+    const canvas=document.createElement('canvas');
+    const MAX=800;
+    let w=img.width,h=img.height;
+    if(w>MAX){h=Math.round(h*MAX/w);w=MAX;}
+    if(h>MAX){w=Math.round(w*MAX/h);h=MAX;}
+    canvas.width=w;canvas.height=h;
+    canvas.getContext('2d').drawImage(img,0,0,w,h);
+    fotos[i]=canvas.toDataURL('image/jpeg',0.7);
+    URL.revokeObjectURL(url);
+    renderFotoSlots();
+  };
+  img.src=url;
+}
+window.delFoto=function(e,i){e.stopPropagation();fotos[i]=null;renderFotoSlots();}
+
+// ---- CHIPS ----
+function renderChips(cid, arr, tipo){
+  const c=document.getElementById(cid);
+  if(!c)return;
+  c.innerHTML='';
+  if(!arr.length){
+    c.innerHTML='<span style="font-size:12px;color:var(--txt3)">Ninguno — agrega los que necesites</span>';
+    return;
+  }
+  arr.forEach((item,i)=>{
+    const d=document.createElement('div');
+    d.className='chip';
+    const btn=document.createElement('button');
+    btn.className='chip-del';
+    btn.textContent='×';
+    btn.onclick=()=>{
+      if(tipo==='ben'){bens.splice(i,1);renderChips('chips-ben',bens,'ben');}
+      else{creds.splice(i,1);renderChips('chips-cred',creds,'cred');}
+    };
+    const span=document.createElement('span');
+    span.textContent=item;
+    d.appendChild(span);
+    d.appendChild(btn);
+    c.appendChild(d);
+  });
+}
+window.addBen=function(){
+  const inp=document.getElementById('inp-ben');
+  if(inp.value.trim()){bens.push(inp.value.trim());inp.value='';renderChips('chips-ben',bens,'ben');}
+};
+window.addCred=function(){
+  const inp=document.getElementById('inp-cred');
+  if(inp.value.trim()){creds.push(inp.value.trim());inp.value='';renderChips('chips-cred',creds,'cred');}
+};
+
+// ---- LISTA ----
+function renderLista(){
+  const cont=document.getElementById('lista-props');
+  document.getElementById('count-badge').textContent=props.length;
+  if(!props.length){
+    cont.innerHTML=`<div class="empty-state"><svg fill="none" stroke="currentColor" stroke-width="1.5" viewBox="0 0 24 24"><path d="M3 9l9-7 9 7v11a2 2 0 01-2 2H5a2 2 0 01-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></svg><h2>Aún no tienes propiedades</h2><p>Toca "Nueva ficha" para agregar tu primera propiedad.</p></div>`;
+    return;
+  }
+  cont.innerHTML='';
+  props.forEach(p=>{
+    const thumb=p.fotos&&p.fotos[0]?`<img src="${p.fotos[0]}" alt="foto">`:`<div class="prop-thumb-empty"><svg fill="none" stroke="currentColor" stroke-width="1.5" viewBox="0 0 24 24" width="28" height="28"><path d="M3 9l9-7 9 7v11a2 2 0 01-2 2H5a2 2 0 01-2-2z"/></svg></div>`;
+    const tags=[p.m2,p.rec?p.rec+' rec.':null,p.ban?p.ban+' baño':null].filter(Boolean).map(t=>`<span class="prop-tag">${t}</span>`).join('');
+    const card=document.createElement('div');card.className='prop-card';
+    card.innerHTML=`<div class="prop-card-inner">
+      <div class="prop-thumb">${thumb}</div>
+      <div class="prop-info" onclick="mostrarFicha('${p.id}')">
+        <div class="prop-modelo">${p.modelo||'Sin nombre'}</div>
+        <div class="prop-ubi">${p.dir||''}</div>
+        <div class="prop-precio">${p.precio||''}</div>
+        <div class="prop-tags">${tags}</div>
+      </div>
+      <div class="prop-actions">
+        <button class="prop-act-btn edit" onclick="mostrarForm('${p.id}')" title="Editar"><svg fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M11 4H4a2 2 0 00-2 2v14a2 2 0 002 2h14a2 2 0 002-2v-7"/><path d="M18.5 2.5a2.121 2.121 0 013 3L12 15l-4 1 1-4 9.5-9.5z"/></svg></button>
+        <button class="prop-act-btn del" onclick="confirmarDel('${p.id}')" title="Eliminar"><svg fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14a2 2 0 01-2 2H8a2 2 0 01-2-2L5 6m3 0V4a1 1 0 011-1h4a1 1 0 011 1v2"/></svg></button>
+      </div>
+    </div>`;
+    cont.appendChild(card);
+  });
+}
+
+// ---- ELIMINAR ----
+window.confirmarDel=function(id){
+  document.getElementById('modal-del').classList.add('open');
+  document.getElementById('modal-confirm-btn').onclick=async()=>{
+    try{
+      await deleteDoc(doc(db,'propiedades',id));
+      showToast('Propiedad eliminada');
+    }catch(e){showToast('Error al eliminar');}
+    cerrarModal();
+  };
+};
+window.cerrarModal=function(){document.getElementById('modal-del').classList.remove('open');};
+
+// ---- FICHA ----
+function buildFicha(p){
+  const gslots=Array.from({length:5},(_,i)=>{
+    const img=p.fotos&&p.fotos[i]?`<img src="${p.fotos[i]}" alt="foto ${i+1}">`:`<div class="gs-empty"><svg fill="none" stroke="currentColor" stroke-width="1.5" viewBox="0 0 24 24" width="20" height="20"><path d="M23 19a2 2 0 01-2 2H3a2 2 0 01-2-2V8a2 2 0 012-2h4l2-3h6l2 3h4a2 2 0 012 2z"/><circle cx="12" cy="13" r="4"/></svg>${i===0?'<span>Foto principal</span>':''}</div>`;
+    return `<div class="gs">${img}</div>`;
+  }).join('');
+  const benPills=(p.bens||[]).map((b,i)=>`<div class="ben-pill"><svg fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" width="13" height="13"><path d="${BEN_ICONS[i%BEN_ICONS.length]}"/></svg>${b}</div>`).join('');
+  const credPills=(p.creds||[]).map(c=>`<div class="cred-pill">${c}</div>`).join('');
+  const ubiShort=(p.dir||'').split(',').slice(0,2).join(',').trim()||p.dir||'';
+  const terr=p.terr?`<div class="met"><span class="met-val">${p.terr}</span><span class="met-lbl">Terreno</span></div>`:'';
+  return `<div class="ficha-wrap" id="ficha-pdf">
+    <div class="fh">
+      <div class="fh-brand">GB Gestoría Inmobiliaria</div>
+      <div class="fh-row">
+        <div><div class="fh-gb"><span class="g">G</span><span class="b">B</span></div><div class="fh-gbsub">Gestoría Inmobiliaria</div></div>
+        <div class="fh-right"><div class="fh-modelo">${p.modelo||''}</div></div>
+      </div>
+    </div>
+    <div class="precio-bar">
+      <div><div class="pb-desde">Precio desde</div><div class="pb-monto">${p.precio||''}</div></div>
+      <div class="pb-ubi">${ubiShort}</div>
+    </div>
+    <div class="galeria">${gslots}</div>
+    <div class="fb">
+      <div class="metricas">
+        <div class="met"><span class="met-val">${p.m2||'—'}</span><span class="met-lbl">Construc.</span></div>
+        <div class="met"><span class="met-val">${p.rec||'—'}</span><span class="met-lbl">Recámaras</span></div>
+        <div class="met"><span class="met-val">${p.ban||'—'}</span><span class="met-lbl">Baños</span></div>
+        <div class="met"><span class="met-val">${p.est||'—'}</span><span class="met-lbl">Auto</span></div>
+        <div class="met"><span class="met-val">${p.niv||'—'}</span><span class="met-lbl">Niveles</span></div>
+        ${terr}
+      </div>
+      ${p.dir?`<div class="sec"><svg fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" width="12" height="12"><path d="M21 10c0 7-9 13-9 13S3 17 3 10a9 9 0 0118 0z"/><circle cx="12" cy="10" r="3"/></svg>Dirección</div><div class="dir-row"><svg fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" width="14" height="14"><path d="M21 10c0 7-9 13-9 13S3 17 3 10a9 9 0 0118 0z"/><circle cx="12" cy="10" r="3"/></svg><span>${p.dir}</span></div>`:''}
+      ${benPills?`<div class="sec"><svg fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" width="12" height="12"><path d="M22 11.08V12a10 10 0 11-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/></svg>Características</div><div class="ben-grid">${benPills}</div>`:''}
+      ${p.desc?`<div class="sec" style="margin-top:14px"><svg fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" width="12" height="12"><path d="M14 2H6a2 2 0 00-2 2v16a2 2 0 002 2h12a2 2 0 002-2V8z"/><polyline points="14 2 14 8 20 8"/></svg>Descripción</div><div class="desc-txt">${p.desc}</div>`:''}
+      ${credPills?`<div class="sec" style="margin-top:14px"><svg fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" width="12" height="12"><rect x="2" y="5" width="20" height="14" rx="2"/><path d="M2 10h20"/></svg>Créditos aceptados</div><div class="cred-row">${credPills}</div>`:''}
+    </div>
+    <div class="ff">
+      <div class="ff-info"><strong>${p.asesor||''}</strong><span>${p.cargo||''}</span><br><span>${p.ig||''}</span>${p.tel?`<br><span>${p.tel}</span>`:''}</div>
+      <div class="ff-brand"><span class="ff-gb"><span class="g">G</span><span class="b">B</span></span><span class="ff-gbsub">Gestoría Inmobiliaria</span></div>
+    </div>
+  </div>`;
+}
+
+// ---- PDF ----
+window.generarPDF=function(accion){
+  const ficha=document.getElementById('ficha-pdf');
+  if(!ficha){showToast('Abre una ficha primero');return;}
+  if(typeof html2canvas==='undefined'||typeof window.jspdf==='undefined'){showToast('Cargando...');setTimeout(()=>generarPDF(accion),800);return;}
+  showToast(accion==='compartir'?'Generando PDF para compartir...':'Generando PDF...');
+  const bar=document.getElementById('ficha-action-bar');
+  bar.style.opacity='.4';bar.style.pointerEvents='none';
+  html2canvas(ficha,{scale:2,useCORS:true,allowTaint:true,backgroundColor:'#ffffff',logging:false}).then(canvas=>{
+    bar.style.opacity='';bar.style.pointerEvents='';
+    const {jsPDF}=window.jspdf;
+    const imgW=210,imgH=canvas.height*(imgW/canvas.width);
+    const pdf=new jsPDF({orientation:'p',unit:'mm',format:[imgW,imgH]});
+    pdf.addImage(canvas.toDataURL('image/jpeg',.92),'JPEG',0,0,imgW,imgH);
+    const p=props.find(x=>x.id===fichaActualId);
+    const nombre=(p?p.modelo:'ficha').replace(/\s+/g,'_');
+    if(accion==='compartir'&&navigator.share){
+      const blob=pdf.output('blob');
+      const file=new File([blob],`${nombre}_GB.pdf`,{type:'application/pdf'});
+      if(navigator.canShare&&navigator.canShare({files:[file]})){
+        navigator.share({files:[file],title:`Ficha ${nombre} — GB Gestoría`}).then(()=>showToast('¡Compartido!')).catch(()=>{pdf.save(`${nombre}_GB.pdf`);showToast('PDF guardado');});
+      } else {pdf.save(`${nombre}_GB.pdf`);showToast('PDF guardado');}
+    } else {pdf.save(`${nombre}_GB.pdf`);showToast('¡PDF descargado!');}
+  }).catch(()=>{bar.style.opacity='';bar.style.pointerEvents='';showToast('Error al generar PDF');});
+};
+
+// ---- COPIAR ----
+window.copiarInfo=function(id){
+  const p=props.find(x=>x.id===id);if(!p)return;
+  const txt=`🏠 ${p.modelo||''}\n💰 Precio: ${p.precio||''}\n📐 ${p.m2||''} | 🛏 ${p.rec||''} rec. | 🚿 ${p.ban||''} baño | 🚗 ${p.est||''} auto\n📍 ${p.dir||''}\n\n✅ ${(p.bens||[]).join(' · ')}\n🏦 Créditos: ${(p.creds||[]).join(' · ')}\n\n${p.desc||''}\n\n📲 ${p.asesor||''} | ${p.cargo||''} | ${p.tel||''}\n📸 ${p.ig||''}\n\n🏢 GB Gestoría Inmobiliaria`;
+  navigator.clipboard.writeText(txt).then(()=>showToast('¡Texto copiado!')).catch(()=>{const ta=document.createElement('textarea');ta.value=txt;document.body.appendChild(ta);ta.select();document.execCommand('copy');ta.remove();showToast('¡Texto copiado!');});
+};
+
+</script>
+</body>
+</html>
